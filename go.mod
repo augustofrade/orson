@@ -1,4 +1,4 @@
-module mdnshttp
+module github.com/augustofrade/orson
 
 go 1.27.1
 
