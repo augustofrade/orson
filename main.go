@@ -6,6 +6,11 @@ import (
 	"strconv"
 )
 
+var (
+	CurrentBuildVersion = "unknown"
+	CurrentBuildDate    = "N/A"
+)
+
 const appServiceName string = "_orson._tcp"
 
 func main() {
