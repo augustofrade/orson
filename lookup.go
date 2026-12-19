@@ -2,31 +2,34 @@ package main
 
 import (
 	"fmt"
+	"log/slog"
 	"time"
 
 	"github.com/hashicorp/mdns"
 )
 
 type LanLookupService struct {
+	logger       *slog.Logger
 	Port         int
 	PollingDelay int
 }
 
-func NewLanLookupService(appPort int) *LanLookupService {
+func NewLanLookupService(appPort int, logger *slog.Logger) *LanLookupService {
 	return &LanLookupService{
 		Port:         appPort,
 		PollingDelay: 3,
+		logger:       logger,
 	}
 }
 
 func (s *LanLookupService) handleAppLANEntryLookup(done chan<- bool) {
-	fmt.Println("Looking...")
+	s.logger.Info("Looking...")
 	entriesCh := make(chan *mdns.ServiceEntry, 10)
 
 	go func() {
 		for entry := range entriesCh {
 			if entry.Port != s.Port {
-				fmt.Println(entry)
+				s.logger.Info("", slog.Any("entry", entry))
 			}
 		}
 		// executed after the channel is closed
@@ -38,14 +41,14 @@ func (s *LanLookupService) handleAppLANEntryLookup(done chan<- bool) {
 }
 
 func (s *LanLookupService) LookupAppLANInstances() {
-	fmt.Print("Running LAN lookup...\n\n")
+	s.logger.Info("Running LAN lookup...")
 	done := make(chan bool)
 	defer close(done)
 
 	for {
 		s.handleAppLANEntryLookup(done)
 		<-done
-		fmt.Printf("Retrying after %d seconds\n", s.PollingDelay)
+		s.logger.Debug(fmt.Sprintf("Retrying after %d seconds", s.PollingDelay))
 		time.Sleep(time.Duration(s.PollingDelay) * time.Second)
 	}
 }
