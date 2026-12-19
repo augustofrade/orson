@@ -1,4 +1,4 @@
-package main
+package filehttp
 
 type FileServer struct {
 	Port int

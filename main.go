@@ -4,6 +4,8 @@ import (
 	"log/slog"
 	"os"
 	"strconv"
+
+	"github.com/augustofrade/orson/internal/lan"
 )
 
 var (
@@ -18,12 +20,9 @@ func main() {
 
 	logger := newLogger()
 
-	lookupService := NewLanLookupService(p, logger.WithGroup("lan-lookup"))
-	go lookupService.LookupAppLANInstances()
+	lan.InitLanService(p, appServiceName, logger)
 
-	lanService := NewLanService(p, logger.WithGroup("lan-multicast"))
-	go lanService.MulticastLanService()
-	defer lanService.Shutdown()
+	defer lan.Shutdown()
 
 	select {}
 }

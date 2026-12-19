@@ -1,4 +1,4 @@
-package main
+package lan
 
 import (
 	"log/slog"
@@ -7,23 +7,25 @@ import (
 	"github.com/hashicorp/mdns"
 )
 
-type LanService struct {
-	logger *slog.Logger
-	Port   int
-	server *mdns.Server
+type LanServer struct {
+	port    int
+	service string
+	logger  *slog.Logger
+	server  *mdns.Server
 }
 
-func NewLanService(appPort int, logger *slog.Logger) *LanService {
-	return &LanService{
-		Port:   appPort,
-		logger: logger,
+func NewLanServer(port int, service string, logger *slog.Logger) *LanServer {
+	return &LanServer{
+		port:    port,
+		service: service,
+		logger:  logger,
 	}
 }
 
-func (s *LanService) MulticastLanService() {
+func (s *LanServer) PublishLanService() {
 	s.logger.Info("Starting LAN service multicast...")
 	host, _ := os.Hostname()
-	mdnsService, err := mdns.NewMDNSService(host, appServiceName, "", "", s.Port, nil, []string{})
+	mdnsService, err := mdns.NewMDNSService(host, s.service, "", "", s.port, nil, []string{})
 	if err != nil {
 		// TODO: handle error
 		panic(err)
@@ -39,7 +41,7 @@ func (s *LanService) MulticastLanService() {
 	s.server = server
 }
 
-func (s *LanService) Shutdown() {
+func (s *LanServer) Shutdown() {
 	if s.server == nil {
 		panic("LAN Service multicast hasn't started")
 	}
