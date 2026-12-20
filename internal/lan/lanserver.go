@@ -8,24 +8,22 @@ import (
 )
 
 type LanServer struct {
-	port    int
-	service string
-	logger  *slog.Logger
-	server  *mdns.Server
+	port   int
+	logger *slog.Logger
+	server *mdns.Server
 }
 
-func NewLanServer(port int, service string, logger *slog.Logger) *LanServer {
+func NewLanServer(port int, logger *slog.Logger) *LanServer {
 	return &LanServer{
-		port:    port,
-		service: service,
-		logger:  logger,
+		port:   port,
+		logger: logger,
 	}
 }
 
 func (s *LanServer) PublishLanService() {
 	s.logger.Info("Starting LAN service multicast...")
 	host, _ := os.Hostname()
-	mdnsService, err := mdns.NewMDNSService(host, s.service, "", "", s.port, nil, []string{})
+	mdnsService, err := mdns.NewMDNSService(host, lanServiceName, "", "", s.port, nil, []string{})
 	if err != nil {
 		// TODO: handle error
 		panic(err)

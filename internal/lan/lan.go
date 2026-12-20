@@ -1,14 +1,18 @@
 package lan
 
-import "log/slog"
+import (
+	"log/slog"
+)
+
+const lanServiceName string = "_orson._tcp"
 
 var lanserver LanServer
 
-func InitLanService(p int, service string, logger *slog.Logger) {
-	lanclient := NewLanClient(p, service, logger.WithGroup("lan-lookup"))
+func InitLanService(p int, logger *slog.Logger) {
+	lanclient := NewLanClient(p, logger.WithGroup("lan-client"))
 	go lanclient.LookupLanService()
 
-	lanserver := NewLanServer(p, service, logger.WithGroup("lan-multicast"))
+	lanserver := NewLanServer(p, logger.WithGroup("lan-server"))
 	go lanserver.PublishLanService()
 }
 

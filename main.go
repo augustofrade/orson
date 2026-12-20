@@ -13,14 +13,12 @@ var (
 	CurrentBuildDate    = "N/A"
 )
 
-const appServiceName string = "_orson._tcp"
-
 func main() {
 	p := getAppPort()
 
 	logger := newLogger()
 
-	lan.InitLanService(p, appServiceName, logger)
+	lan.InitLanService(p, logger)
 
 	defer lan.Shutdown()
 
@@ -49,5 +47,4 @@ func newLogger() *slog.Logger {
 	return slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{
 		Level: lvl,
 	}))
-
 }

@@ -10,15 +10,13 @@ import (
 
 type LanClient struct {
 	port         int
-	service      string
 	pollingDelay int
 	logger       *slog.Logger
 }
 
-func NewLanClient(port int, service string, logger *slog.Logger) *LanClient {
+func NewLanClient(port int, logger *slog.Logger) *LanClient {
 	return &LanClient{
 		port:         port,
-		service:      service,
 		pollingDelay: 3,
 		logger:       logger,
 	}
@@ -38,7 +36,7 @@ func (s *LanClient) handleAppLanEntryLookup(done chan<- bool) {
 		done <- true
 	}()
 
-	mdns.Lookup(s.service, entriesCh)
+	mdns.Lookup(lanServiceName, entriesCh)
 	close(entriesCh)
 }
 
