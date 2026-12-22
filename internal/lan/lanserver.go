@@ -20,8 +20,12 @@ func NewLanServer(port int, logger *slog.Logger) *LanServer {
 	}
 }
 
+// Publish a service to be discovered through mDNS.
+//
+// Only one service of a name is published
+// even with multiple calls (as in different orson processes)
 func (s *LanServer) PublishLanService() {
-	s.logger.Info("Starting LAN service multicast...")
+	s.logger.Info("Publishing lan service...", slog.Int("port", s.port))
 	host, _ := os.Hostname()
 	mdnsService, err := mdns.NewMDNSService(host, lanServiceName, "", "", s.port, nil, []string{})
 	if err != nil {

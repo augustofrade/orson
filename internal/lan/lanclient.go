@@ -41,7 +41,7 @@ func (s *LanClient) handleAppLanEntryLookup(done chan<- bool) {
 }
 
 func (s *LanClient) LookupLanService() {
-	s.logger.Info("Running LAN lookup...")
+	s.logger.Info("Running LAN lookup...", slog.Int("port", s.port))
 	done := make(chan bool)
 	defer close(done)
 
