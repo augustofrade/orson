@@ -3,9 +3,8 @@ package main
 import (
 	"log/slog"
 	"os"
-	"strconv"
 
-	"github.com/augustofrade/orson/internal/lan"
+	"github.com/augustofrade/orson/cmd"
 )
 
 var (
@@ -14,30 +13,12 @@ var (
 )
 
 func main() {
-	p := getAppPort()
-
 	logger := newLogger()
 
-	lan.InitLanService(p, logger)
-
-	defer lan.Shutdown()
-
-	select {}
-}
-
-func getAppPort() int {
-	const port int = 3000
-	if len(os.Args) == 1 {
-		return port
-	}
-
-	p, err := strconv.Atoi(os.Args[1])
-
-	if err != nil {
-		return port
-	}
-
-	return p
+	// TODO: with the graphical version in place,
+	// verify whether the program was called with a command (os.args > 0)
+	// or with a pipe to launch in cli mode
+	cmd.Init(logger)
 }
 
 func newLogger() *slog.Logger {
