@@ -3,7 +3,7 @@ ORSON_BUILD_DATE := $(shell date -u +%Y-%m-%dT%H:%M:%SZ) dev build
 
 build:
 	go build \
-	-ldflags="-X 'main.CurrentBuildVersion=$(ORSON_CURRENT_VERSION)' -X 'main.CurrentBuildDate=$(ORSON_BUILD_DATE)'" \
+	-ldflags="-X 'github.com/augustofrade/orson/internal.CurrentBuildVersion=$(ORSON_CURRENT_VERSION)' -X 'github.com/augustofrade/orson/internal.CurrentBuildDate=$(ORSON_BUILD_DATE)'" \
 	-o ./orson
 	echo "Build complete. Version: $(ORSON_CURRENT_VERSION)"
 

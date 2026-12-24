@@ -7,11 +7,6 @@ import (
 	"github.com/augustofrade/orson/cmd"
 )
 
-var (
-	CurrentBuildVersion = "unknown"
-	CurrentBuildDate    = "N/A"
-)
-
 func main() {
 	logger := newLogger()
 
