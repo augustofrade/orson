@@ -1,4 +1,4 @@
-package filehttp
+package transport
 
 import (
 	"crypto/rand"
@@ -17,16 +17,15 @@ type ActiveSession struct {
 	Token string
 }
 
-type FileServer struct {
+type Server struct {
 	port int
 	// Server responds only one client.
 	Session *ActiveSession
 	mu      *sync.RWMutex
 }
 
-// TODO: Add ServedContent struct parameter with type of content (file, directory, text), name (with omitempty because of 'text' type) etc.
-func NewServer(port int) *FileServer {
-	return &FileServer{
+func NewServer(port int) *Server {
+	return &Server{
 		port: port,
 		mu:   &sync.RWMutex{},
 	}
@@ -38,7 +37,7 @@ func NewSession() *ActiveSession {
 	}
 }
 
-func (s *FileServer) Start() {
+func (s *Server) Start() {
 	addr := "localhost:" + fmt.Sprint(s.port)
 	mux := http.NewServeMux()
 
@@ -49,7 +48,7 @@ func (s *FileServer) Start() {
 	http.ListenAndServe(addr, mux)
 }
 
-func (s *FileServer) handshakeHandler(w http.ResponseWriter, r *http.Request) {
+func (s *Server) handshakeHandler(w http.ResponseWriter, r *http.Request) {
 	body, err := io.ReadAll(r.Body)
 	if len(body) == 0 || err != nil {
 		badRequest(&w, handshakeResponse{
@@ -92,7 +91,7 @@ func (s *FileServer) handshakeHandler(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-func (s *FileServer) infoHandler(w http.ResponseWriter, r *http.Request) {
+func (s *Server) infoHandler(w http.ResponseWriter, r *http.Request) {
 	username := ""
 	if user, err := user.Current(); err == nil {
 		username = user.Name

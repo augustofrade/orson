@@ -17,8 +17,8 @@ Makes file(s), directory or text available through LAN.
 
 Needed components:
 
-- [`filehttp/filehttpserver.go`](internal/filehttp/filehttpserver.go)
-- [`lan/lanserver.go`](internal/lan/lanserver.go)
+- [`transport/server.go`](../internal/transport/server.go)
+- [`lan/lanserver.go`](../internal/lan/lanserver.go)
 
 ### File transfer
 
@@ -34,5 +34,5 @@ Scans the network and requests files, directories or text from found orson servi
 
 Needed components:
 
-- [`filehttp/filehttpclient.go`](internal/filehttp/filehttpclient.go)
-- [`lan/lanclient.go`](internal/lan/lanclient.go)
+- [`transport/client.go`](../internal/transport/client.go)
+- [`lan/lanclient.go`](../internal/lan/lanclient.go)

@@ -1,4 +1,4 @@
-package filehttp
+package transport
 
 type infoResponse struct {
 	Username string `json:"username"`
