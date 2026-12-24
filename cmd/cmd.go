@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"os"
 
+	"github.com/augustofrade/orson/internal/filehttp"
 	"github.com/augustofrade/orson/internal/lan"
 )
 
@@ -18,6 +19,8 @@ func Init(logger *slog.Logger) {
 	c := getCommand()
 
 	lan.InitLanService(c.Port, logger)
+
+	go filehttp.NewServer(c.Port).Start()
 
 	defer lan.Shutdown()
 

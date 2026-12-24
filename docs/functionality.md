@@ -2,21 +2,19 @@
 
 ## HTTP Routes
 
+### `GET /info`
+
+Information about an orson instance with a running httpserver. The server returns:
+
+- Local username
+- Local IP
+
 ### `POST /handshake`
 
 Information exchange about client and server in different orson instances.
 
-Client sends:
-
-- Hostname
-- Orson version
-- Local IP
-
-Server sends:
-
-- Hostname
-- Orson version
-- Local IP
+The server expects the client's `applicationVersion`. If equal in both instances, returns a
+valid 256 bit `token` string to be used in the following requests.
 
 ### `GET /content`
 
