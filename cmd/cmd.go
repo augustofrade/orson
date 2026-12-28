@@ -5,8 +5,8 @@ import (
 	"log/slog"
 	"os"
 
-	"github.com/augustofrade/orson/internal/filehttp"
 	"github.com/augustofrade/orson/internal/lan"
+	"github.com/augustofrade/orson/internal/transport"
 )
 
 type Command struct {
@@ -20,7 +20,7 @@ func Init(logger *slog.Logger) {
 
 	lan.InitLanService(c.Port, logger)
 
-	go filehttp.NewServer(c.Port).Start()
+	go transport.NewServer(c.Port).Start()
 
 	defer lan.Shutdown()
 

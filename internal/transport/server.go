@@ -11,6 +11,7 @@ import (
 	"sync"
 
 	"github.com/augustofrade/orson/internal"
+	"github.com/augustofrade/orson/internal/store"
 )
 
 type ActiveSession struct {
@@ -22,12 +23,14 @@ type Server struct {
 	// Server responds only one client.
 	Session *ActiveSession
 	mu      *sync.RWMutex
+	store   *store.Store
 }
 
 func NewServer(port int) *Server {
 	return &Server{
-		port: port,
-		mu:   &sync.RWMutex{},
+		port:  port,
+		mu:    &sync.RWMutex{},
+		store: &store.Store{},
 	}
 }
 
