@@ -37,12 +37,14 @@ func (f *File) Name() string {
 }
 
 type Store struct {
-	text  string
+	Text  string
 	files map[string]*File
 }
 
 func NewStore() *Store {
-	return &Store{}
+	return &Store{
+		files: map[string]*File{},
+	}
 }
 
 // Adds files to the store and assigns ids for them

@@ -30,7 +30,7 @@ func NewServer(port int) *Server {
 	return &Server{
 		port:  port,
 		mu:    &sync.RWMutex{},
-		store: &store.Store{},
+		store: store.NewStore(),
 	}
 }
 
@@ -48,6 +48,8 @@ func (s *Server) Start() {
 
 	mux.HandleFunc("POST /handshake", s.handshakeHandler)
 
+	mux.Handle("GET /content", s.requireToken(http.HandlerFunc(s.contentHandler)))
+
 	http.ListenAndServe(addr, mux)
 }
 
@@ -55,7 +57,7 @@ func (s *Server) handshakeHandler(w http.ResponseWriter, r *http.Request) {
 	body, err := io.ReadAll(r.Body)
 	if len(body) == 0 || err != nil {
 		badRequest(&w, handshakeResponse{
-			Message: "Expected valid handshake request body",
+			Message: "Expected handshake request body",
 		})
 		return
 	}
@@ -105,6 +107,35 @@ func (s *Server) infoHandler(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+func (s *Server) contentHandler(w http.ResponseWriter, r *http.Request) {
+	resp := contentRespose{
+		Text:  s.store.Text,
+		Files: s.store.Files(),
+	}
+
+	ok(&w, resp)
+}
+
+func (s *Server) requireToken(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if s.Session == nil {
+			unauthorized(&w, response{
+				Message: "Handshake not established",
+			})
+			return
+		}
+
+		if r.Header.Get("Authorization") != "Bearer "+s.Session.Token {
+			unauthorized(&w, response{
+				Message: "Invalid session",
+			})
+			return
+		}
+
+		next.ServeHTTP(w, r)
+	})
+}
+
 // Random 256 bits token string
 func GenerateToken() string {
 	b := make([]byte, 32)
@@ -126,6 +157,10 @@ func badRequest(w *http.ResponseWriter, resp any) {
 
 func ok(w *http.ResponseWriter, resp any) {
 	JSON(w, resp, http.StatusOK)
+}
+
+func unauthorized(w *http.ResponseWriter, resp any) {
+	JSON(w, resp, http.StatusUnauthorized)
 }
 
 func JSON(w *http.ResponseWriter, resp any, status int) {
