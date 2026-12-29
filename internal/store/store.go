@@ -58,6 +58,11 @@ func (s *Store) Files() map[string]*File {
 	return s.files
 }
 
+func (s *Store) File(key string) (*File, bool) {
+	f, ok := s.files[key]
+	return f, ok
+}
+
 func newHashId() string {
 	token := make([]byte, 8)
 	rand.Read(token)

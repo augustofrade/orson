@@ -4,8 +4,12 @@ import (
 	"bytes"
 	"encoding/json/v2"
 	"io"
+	"maps"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/augustofrade/orson/internal"
@@ -61,9 +65,8 @@ func TestHandshake(t *testing.T) {
 				return
 			}
 
-			body, _ := io.ReadAll(rec.Body)
 			var resp handshakeResponse
-			err := json.Unmarshal(body, &resp)
+			err := json.Unmarshal(rec.Body.Bytes(), &resp)
 			if err != nil {
 				t.Error(err)
 				return
@@ -110,9 +113,7 @@ func TestContent(t *testing.T) {
 			server.contentHandler(rec, req)
 
 			var resp contentRespose
-			body, _ := io.ReadAll(rec.Body)
-
-			err := json.Unmarshal(body, &resp)
+			err := json.Unmarshal(rec.Body.Bytes(), &resp)
 			if err != nil {
 				t.Error(err)
 				return
@@ -134,6 +135,73 @@ func TestContent(t *testing.T) {
 					return
 				}
 			}
+		})
+	}
+}
+
+func TestTransfer(t *testing.T) {
+
+	tempDir := filepath.Join(os.TempDir(), "files_test")
+	os.MkdirAll(filepath.Join(tempDir, "subdir"), 0755)
+	defer os.RemoveAll(tempDir)
+
+	file1, err := createSampleFile(tempDir, "file_1.txt", "Sample file 1")
+	if err != nil {
+		t.Error(err)
+		return
+	}
+	file2, err := createSampleFile(tempDir, "subdir/file_2.txt", "Sample file 2")
+	if err != nil {
+		t.Error(err)
+		return
+	}
+
+	tests := []struct {
+		name      string
+		files     []*store.File
+		useId     bool
+		want      int
+		checkBody bool
+	}{
+		{"no id passed", []*store.File{file1}, false, 404, false},
+		{"file in root", []*store.File{file1}, true, 200, true},
+		{"file in subdir", []*store.File{file2}, true, 200, true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			server := NewServer(3000)
+			server.store.AddFiles(tt.files)
+			req := httptest.NewRequest("GET", "/transfer", nil)
+			rec := httptest.NewRecorder()
+
+			if tt.useId {
+				fileId := slices.Collect(maps.Keys(server.store.Files()))[0]
+				req.SetPathValue("fileId", fileId)
+			}
+
+			server.transferHandler(rec, req)
+
+			if rec.Code != tt.want {
+				t.Errorf("status = %d, want %d",
+					rec.Code, tt.want)
+				return
+			}
+
+			if !tt.checkBody {
+				return
+			}
+
+			body, err := io.ReadAll(rec.Body)
+			if err != nil {
+				t.Error(err)
+				return
+			}
+
+			if len(body) == 0 {
+				t.Error("empty body, expected valid content")
+			}
+			t.Logf("Received content: '%s'", string(body))
 		})
 	}
 }
@@ -186,4 +254,21 @@ func createTestServer(method, route string, body io.Reader) (*Server, *http.Requ
 	rec := httptest.NewRecorder()
 
 	return server, req, rec
+}
+
+func createSampleFile(basePath, relativePath, content string) (*store.File, error) {
+	err := os.WriteFile(filepath.Join(basePath, relativePath), []byte(content), 0644)
+	if err != nil {
+		return nil, err
+	}
+	stat, err := os.Stat(basePath)
+	if err != nil {
+		return nil, err
+	}
+
+	return &store.File{
+		Size:         stat.Size(),
+		RelativePath: relativePath,
+		BasePath:     basePath,
+	}, nil
 }

@@ -7,7 +7,9 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
 	"os/user"
+	"strconv"
 	"sync"
 
 	"github.com/augustofrade/orson/internal"
@@ -49,6 +51,8 @@ func (s *Server) Start() {
 	mux.HandleFunc("POST /handshake", s.handshakeHandler)
 
 	mux.Handle("GET /content", s.requireToken(http.HandlerFunc(s.contentHandler)))
+
+	mux.Handle("GET /transfer/{fileId}", s.requireToken(http.HandlerFunc(s.transferHandler)))
 
 	http.ListenAndServe(addr, mux)
 }
@@ -116,6 +120,40 @@ func (s *Server) contentHandler(w http.ResponseWriter, r *http.Request) {
 	ok(&w, resp)
 }
 
+func (s *Server) transferHandler(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("fileId")
+	f, ok := s.store.File(id)
+	if !ok {
+		notFound(&w, response{
+			Message: "File not found in transfer list",
+		})
+		return
+	}
+
+	file, err := os.Open(f.FullPath())
+	if err != nil {
+		badRequest(&w, response{
+			Message: "Failed opening file to transfer",
+		})
+		return
+	}
+
+	stat, err := file.Stat()
+	if err != nil {
+		badRequest(&w, response{
+			Message: "Failed retrieving file information to transfer",
+		})
+		return
+	}
+
+	w.Header().Set("Content-Disposition", "attachment; filename="+f.Name())
+	w.Header().Set("Content-Type", r.Header.Get("Content-Type"))
+	w.Header().Set("Content-Length", strconv.FormatInt(stat.Size(), 10))
+
+	http.ServeContent(w, r, f.Name(), stat.ModTime(), file)
+
+}
+
 func (s *Server) requireToken(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if s.Session == nil {
@@ -153,6 +191,10 @@ func upgradeRequired(w *http.ResponseWriter, resp any) {
 
 func badRequest(w *http.ResponseWriter, resp any) {
 	JSON(w, resp, http.StatusBadRequest)
+}
+
+func notFound(w *http.ResponseWriter, resp any) {
+	JSON(w, resp, http.StatusNotFound)
 }
 
 func ok(w *http.ResponseWriter, resp any) {
