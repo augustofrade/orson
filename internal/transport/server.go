@@ -23,7 +23,7 @@ type ActiveSession struct {
 type Server struct {
 	port int
 	// Server responds only one client.
-	Session *ActiveSession
+	session *ActiveSession
 	mu      *sync.RWMutex
 	store   *store.Store
 }
@@ -53,6 +53,8 @@ func (s *Server) Start() {
 	mux.Handle("GET /content", s.requireToken(http.HandlerFunc(s.contentHandler)))
 
 	mux.Handle("GET /transfer/{fileId}", s.requireToken(http.HandlerFunc(s.transferHandler)))
+
+	mux.Handle("POST /complete", s.requireToken(http.HandlerFunc(s.completeTransferHandler)))
 
 	http.ListenAndServe(addr, mux)
 }
@@ -92,11 +94,11 @@ func (s *Server) handshakeHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	s.mu.Lock()
-	s.Session = NewSession()
+	s.session = NewSession()
 	s.mu.Unlock()
 
 	ok(&w, handshakeResponse{
-		SessionToken: s.Session.Token,
+		SessionToken: s.session.Token,
 	})
 }
 
@@ -154,16 +156,24 @@ func (s *Server) transferHandler(w http.ResponseWriter, r *http.Request) {
 
 }
 
+func (s *Server) completeTransferHandler(w http.ResponseWriter, r *http.Request) {
+	s.mu.Lock()
+	s.session = nil
+	s.mu.Unlock()
+
+	w.WriteHeader(http.StatusNoContent)
+}
+
 func (s *Server) requireToken(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if s.Session == nil {
+		if s.session == nil {
 			unauthorized(&w, response{
 				Message: "Handshake not established",
 			})
 			return
 		}
 
-		if r.Header.Get("Authorization") != "Bearer "+s.Session.Token {
+		if r.Header.Get("Authorization") != "Bearer "+s.session.Token {
 			unauthorized(&w, response{
 				Message: "Invalid session",
 			})

@@ -206,11 +206,23 @@ func TestTransfer(t *testing.T) {
 	}
 }
 
+func TestSessionComplete(t *testing.T) {
+	server, req, rec := createTestServer("POST", "/complete", nil)
+
+	server.session = NewSession()
+
+	server.completeTransferHandler(rec, req)
+
+	if rec.Code != http.StatusNoContent || server.session != nil {
+		t.Error("Expected session to be cleared")
+	}
+}
+
 func TestAuthMiddleware(t *testing.T) {
 	server := NewServer(3000)
-	server.Session = NewSession()
+	server.session = NewSession()
 
-	token := server.Session.Token
+	token := server.session.Token
 
 	tests := []struct {
 		name   string
@@ -245,7 +257,6 @@ func TestAuthMiddleware(t *testing.T) {
 			}
 		})
 	}
-
 }
 
 func createTestServer(method, route string, body io.Reader) (*Server, *http.Request, *httptest.ResponseRecorder) {
